@@ -1,0 +1,42 @@
+﻿CronJob and one immediate run
+
+PS> kubectl apply -f k8s/
+namespace/snip-s0735 unchanged
+configmap/redis-client-config unchanged
+configmap/links-db-config unchanged
+configmap/analytics-db-config unchanged
+configmap/links-config unchanged
+configmap/redirect-config unchanged
+configmap/analytics-config unchanged
+configmap/worker-config unchanged
+configmap/cleanup-config unchanged
+service/links-db unchanged
+statefulset.apps/links-db configured
+service/analytics-db unchanged
+statefulset.apps/analytics-db configured
+service/redis unchanged
+statefulset.apps/redis configured
+deployment.apps/links unchanged
+service/links unchanged
+deployment.apps/redirect unchanged
+service/redirect unchanged
+deployment.apps/analytics unchanged
+service/analytics unchanged
+deployment.apps/analytics-worker unchanged
+deployment.apps/web unchanged
+service/web unchanged
+cronjob.batch/cleanup created
+ingress.networking.k8s.io/snip unchanged
+
+PS> kubectl get cronjob -n snip-s0735
+NAME      SCHEDULE     TIMEZONE        SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+cleanup   15 3 * * *   Europe/Skopje   False     0        <none>          0s
+
+PS> kubectl create job cleanup-now --from=cronjob/cleanup -n snip-s0735
+job.batch/cleanup-now created
+
+PS> kubectl wait --for=condition=complete job/cleanup-now -n snip-s0735 --timeout=120s
+job.batch/cleanup-now condition met
+
+PS> kubectl logs job/cleanup-now -n snip-s0735
+2026-12-31 23:10:25,964 cleanup INFO expired links deleted: 0; raw clicks older than 28 days deleted: 0

@@ -1,0 +1,164 @@
+﻿kubectl top pods every 15 s during a 2 minute load test (redirect x4)
+
+--- t=15s
+
+PS> kubectl top pods -n snip-s0735 --containers
+POD                                 NAME               CPU(cores)   MEMORY(bytes)   
+analytics-85868b4c99-rxxd4          analytics          6m           45Mi            
+analytics-85868b4c99-v7cp8          analytics          6m           45Mi            
+analytics-db-0                      postgres           13m          22Mi            
+analytics-worker-7f68fd6fcb-cz4sm   analytics-worker   3m           32Mi            
+links-6ddf6d7cc4-6tppl              links              7m           44Mi            
+links-6ddf6d7cc4-dhhwx              links              7m           42Mi            
+links-db-0                          postgres           12m          20Mi            
+redirect-54fc78bdc9-h4j4r           redirect           4m           40Mi            
+redirect-54fc78bdc9-lwr6c           redirect           3m           40Mi            
+redirect-54fc78bdc9-pm5wf           redirect           4m           41Mi            
+redirect-54fc78bdc9-r8f2f           redirect           4m           40Mi            
+redis-0                             redis              8m           8Mi             
+web-55c98c95c5-4pmgt                web                1m           6Mi             
+web-55c98c95c5-ktvq2                web                1m           7Mi             
+
+--- t=30s
+
+PS> kubectl top pods -n snip-s0735 --containers
+POD                                 NAME               CPU(cores)   MEMORY(bytes)   
+analytics-85868b4c99-rxxd4          analytics          6m           45Mi            
+analytics-85868b4c99-v7cp8          analytics          6m           45Mi            
+analytics-db-0                      postgres           13m          22Mi            
+analytics-worker-7f68fd6fcb-cz4sm   analytics-worker   3m           32Mi            
+links-6ddf6d7cc4-6tppl              links              7m           44Mi            
+links-6ddf6d7cc4-dhhwx              links              7m           42Mi            
+links-db-0                          postgres           12m          20Mi            
+redirect-54fc78bdc9-h4j4r           redirect           4m           40Mi            
+redirect-54fc78bdc9-lwr6c           redirect           3m           40Mi            
+redirect-54fc78bdc9-pm5wf           redirect           4m           41Mi            
+redirect-54fc78bdc9-r8f2f           redirect           4m           40Mi            
+redis-0                             redis              8m           8Mi             
+web-55c98c95c5-4pmgt                web                1m           6Mi             
+web-55c98c95c5-ktvq2                web                1m           7Mi             
+
+--- t=45s
+
+PS> kubectl top pods -n snip-s0735 --containers
+POD                                 NAME               CPU(cores)   MEMORY(bytes)   
+analytics-85868b4c99-rxxd4          analytics          10m          45Mi            
+analytics-85868b4c99-v7cp8          analytics          12m          45Mi            
+analytics-db-0                      postgres           87m          23Mi            
+analytics-worker-7f68fd6fcb-cz4sm   analytics-worker   78m          32Mi            
+links-6ddf6d7cc4-6tppl              links              19m          45Mi            
+links-6ddf6d7cc4-dhhwx              links              15m          42Mi            
+links-db-0                          postgres           34m          21Mi            
+redirect-54fc78bdc9-h4j4r           redirect           79m          41Mi            
+redirect-54fc78bdc9-lwr6c           redirect           72m          41Mi            
+redirect-54fc78bdc9-pm5wf           redirect           69m          41Mi            
+redirect-54fc78bdc9-r8f2f           redirect           50m          41Mi            
+redis-0                             redis              42m          9Mi             
+web-55c98c95c5-4pmgt                web                1m           6Mi             
+web-55c98c95c5-ktvq2                web                1m           7Mi             
+
+--- t=60s
+
+PS> kubectl top pods -n snip-s0735 --containers
+POD                                 NAME               CPU(cores)   MEMORY(bytes)   
+analytics-85868b4c99-rxxd4          analytics          10m          45Mi            
+analytics-85868b4c99-v7cp8          analytics          12m          45Mi            
+analytics-db-0                      postgres           87m          23Mi            
+analytics-worker-7f68fd6fcb-cz4sm   analytics-worker   78m          32Mi            
+links-6ddf6d7cc4-6tppl              links              19m          45Mi            
+links-6ddf6d7cc4-dhhwx              links              15m          42Mi            
+links-db-0                          postgres           34m          21Mi            
+redirect-54fc78bdc9-h4j4r           redirect           79m          41Mi            
+redirect-54fc78bdc9-lwr6c           redirect           72m          41Mi            
+redirect-54fc78bdc9-pm5wf           redirect           69m          41Mi            
+redirect-54fc78bdc9-r8f2f           redirect           50m          41Mi            
+redis-0                             redis              42m          9Mi             
+web-55c98c95c5-4pmgt                web                1m           6Mi             
+web-55c98c95c5-ktvq2                web                1m           7Mi             
+
+--- t=75s
+
+PS> kubectl top pods -n snip-s0735 --containers
+POD                                 NAME               CPU(cores)   MEMORY(bytes)   
+analytics-85868b4c99-rxxd4          analytics          10m          45Mi            
+analytics-85868b4c99-v7cp8          analytics          12m          45Mi            
+analytics-db-0                      postgres           87m          23Mi            
+analytics-worker-7f68fd6fcb-cz4sm   analytics-worker   78m          32Mi            
+links-6ddf6d7cc4-6tppl              links              19m          45Mi            
+links-6ddf6d7cc4-dhhwx              links              15m          42Mi            
+links-db-0                          postgres           34m          21Mi            
+redirect-54fc78bdc9-h4j4r           redirect           79m          41Mi            
+redirect-54fc78bdc9-lwr6c           redirect           72m          41Mi            
+redirect-54fc78bdc9-pm5wf           redirect           69m          41Mi            
+redirect-54fc78bdc9-r8f2f           redirect           50m          41Mi            
+redis-0                             redis              42m          9Mi             
+web-55c98c95c5-4pmgt                web                1m           6Mi             
+web-55c98c95c5-ktvq2                web                1m           7Mi             
+
+--- t=90s
+
+PS> kubectl top pods -n snip-s0735 --containers
+POD                                 NAME               CPU(cores)   MEMORY(bytes)   
+analytics-85868b4c99-rxxd4          analytics          10m          45Mi            
+analytics-85868b4c99-v7cp8          analytics          12m          45Mi            
+analytics-db-0                      postgres           87m          23Mi            
+analytics-worker-7f68fd6fcb-cz4sm   analytics-worker   78m          32Mi            
+links-6ddf6d7cc4-6tppl              links              19m          45Mi            
+links-6ddf6d7cc4-dhhwx              links              15m          42Mi            
+links-db-0                          postgres           34m          21Mi            
+redirect-54fc78bdc9-h4j4r           redirect           79m          41Mi            
+redirect-54fc78bdc9-lwr6c           redirect           72m          41Mi            
+redirect-54fc78bdc9-pm5wf           redirect           69m          41Mi            
+redirect-54fc78bdc9-r8f2f           redirect           50m          41Mi            
+redis-0                             redis              42m          9Mi             
+web-55c98c95c5-4pmgt                web                1m           6Mi             
+web-55c98c95c5-ktvq2                web                1m           7Mi             
+
+--- t=105s
+
+PS> kubectl top pods -n snip-s0735 --containers
+POD                                 NAME               CPU(cores)   MEMORY(bytes)   
+analytics-85868b4c99-rxxd4          analytics          10m          45Mi            
+analytics-85868b4c99-v7cp8          analytics          10m          45Mi            
+analytics-db-0                      postgres           138m         24Mi            
+analytics-worker-7f68fd6fcb-cz4sm   analytics-worker   145m         32Mi            
+links-6ddf6d7cc4-6tppl              links              15m          45Mi            
+links-6ddf6d7cc4-dhhwx              links              20m          43Mi            
+links-db-0                          postgres           39m          20Mi            
+redirect-54fc78bdc9-h4j4r           redirect           126m         41Mi            
+redirect-54fc78bdc9-lwr6c           redirect           133m         41Mi            
+redirect-54fc78bdc9-pm5wf           redirect           128m         41Mi            
+redirect-54fc78bdc9-r8f2f           redirect           129m         41Mi            
+redis-0                             redis              70m          10Mi            
+web-55c98c95c5-4pmgt                web                1m           6Mi             
+web-55c98c95c5-ktvq2                web                1m           7Mi             
+
+--- t=120s
+
+PS> kubectl top pods -n snip-s0735 --containers
+POD                                 NAME               CPU(cores)   MEMORY(bytes)   
+analytics-85868b4c99-rxxd4          analytics          10m          45Mi            
+analytics-85868b4c99-v7cp8          analytics          10m          45Mi            
+analytics-db-0                      postgres           138m         24Mi            
+analytics-worker-7f68fd6fcb-cz4sm   analytics-worker   145m         32Mi            
+links-6ddf6d7cc4-6tppl              links              15m          45Mi            
+links-6ddf6d7cc4-dhhwx              links              20m          43Mi            
+links-db-0                          postgres           39m          20Mi            
+redirect-54fc78bdc9-h4j4r           redirect           126m         41Mi            
+redirect-54fc78bdc9-lwr6c           redirect           133m         41Mi            
+redirect-54fc78bdc9-pm5wf           redirect           128m         41Mi            
+redirect-54fc78bdc9-r8f2f           redirect           129m         41Mi            
+redis-0                             redis              70m          10Mi            
+web-55c98c95c5-4pmgt                web                1m           6Mi             
+web-55c98c95c5-ktvq2                web                1m           7Mi             
+
+LOAD GENERATOR OUTPUT:
+10 workers for 120 s against http://127.0.0.1/r/<code> (5 codes)
+
+requests: 12187  (102/s)   p50 95 ms   p95 194 ms
+status codes: {302: 12187}
+served by:
+  redirect/redirect-54fc78bdc9-lwr6c       3048
+  redirect/redirect-54fc78bdc9-r8f2f       3047
+  redirect/redirect-54fc78bdc9-pm5wf       3046
+  redirect/redirect-54fc78bdc9-h4j4r       3046

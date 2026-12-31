@@ -1,0 +1,51 @@
+﻿EXPECTATION: /internal/expired is answered by web, not by links, because no Ingress rule sends /internal to links.
+
+PS> kubectl describe ingress snip -n snip-s0735
+Name:             snip
+Labels:           <none>
+Namespace:        snip-s0735
+Address:          192.168.58.2
+Ingress Class:    nginx
+Default backend:  <default>
+Rules:
+  Host              Path  Backends
+  ----              ----  --------
+  s0735.snip.local  
+                    /api/links   links:8000 (10.244.0.12:8000,10.244.0.10:8000)
+                    /r           redirect:8000 (10.244.0.11:8000)
+                    /api/stats   analytics:8000 (10.244.0.13:8000,10.244.0.14:8000)
+                    /            web:8080 (10.244.0.15:8080,10.244.0.16:8080)
+Annotations:        <none>
+Events:
+  Type    Reason  Age                From                      Message
+  ----    ------  ----               ----                      -------
+  Normal  Sync    24m (x2 over 24m)  nginx-ingress-controller  Scheduled for sync
+
+PS> curl.exe -s -i http://s0735.snip.local/internal/expired
+HTTP/1.1 200 OK
+Date: Thu, 31 Dec 2026 23:20:40 GMT
+Content-Type: text/html
+Content-Length: 407
+Connection: keep-alive
+Last-Modified: Mon, 28 Dec 2026 21:45:31 GMT
+ETag: "6b32d87b-197"
+Accept-Ranges: bytes
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Snip ┬╖ link shortener</title>
+    <script type="module" crossorigin src="/assets/index-ljPcRFI3.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-QEw-eagW.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
+
+PS> kubectl logs -n snip-s0735 -l app.kubernetes.io/name=links --tail=200 --prefix=true | Select-String "internal/expired"
+
+PS> curl.exe -s http://s0735.snip.local/r/_info
+{"service":"redirect","host":"redirect-54fc78bdc9-pm5wf","version":"1.0.0","redis":"ok","links_service":"ok","cache_ttl_seconds":60}

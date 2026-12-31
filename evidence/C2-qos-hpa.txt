@@ -1,0 +1,22 @@
+﻿Requests, limits, QoS classes and HPA
+
+PS> kubectl get pods -n snip-s0735 -o custom-columns="NAME:.metadata.name,QOS:.status.qosClass,CPU_REQ:.spec.containers[0].resources.requests.cpu,MEM_REQ:.spec.containers[0].resources.requests.memory,MEM_LIM:.spec.containers[0].resources.limits.memory,RESTARTS:.status.containerStatuses[0].restartCount"
+NAME                                QOS         CPU_REQ   MEM_REQ   MEM_LIM   RESTARTS
+analytics-54bc9d84f6-62x58          Burstable   25m       64Mi      128Mi     0
+analytics-54bc9d84f6-fmjv4          Burstable   25m       64Mi      128Mi     0
+analytics-db-0                      Burstable   150m      64Mi      256Mi     0
+analytics-worker-68dc6fcd9f-jkdpk   Burstable   100m      48Mi      128Mi     0
+links-6744d8865f-nbcmk              Burstable   50m       64Mi      128Mi     0
+links-6744d8865f-twnj4              Burstable   50m       64Mi      128Mi     0
+links-db-0                          Burstable   50m       64Mi      256Mi     0
+redirect-8578dd8d5d-27fz5           Burstable   100m      64Mi      128Mi     0
+redirect-8578dd8d5d-bpcvt           Burstable   100m      64Mi      128Mi     0
+redirect-8578dd8d5d-g6vwv           Burstable   100m      64Mi      128Mi     0
+redirect-8578dd8d5d-v4hb8           Burstable   100m      64Mi      128Mi     0
+redis-0                             Burstable   75m       32Mi      128Mi     0
+web-86f849fc8b-txl5f                Burstable   10m       16Mi      64Mi      0
+web-86f849fc8b-x8fmb                Burstable   10m       16Mi      64Mi      0
+
+PS> kubectl get hpa -n snip-s0735
+NAME       REFERENCE             TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+redirect   Deployment/redirect   cpu: 5%/60%   4         8         4          6m48s

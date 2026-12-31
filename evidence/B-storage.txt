@@ -1,0 +1,32 @@
+﻿Claims, volumes, storage class and StatefulSets
+
+PS> kubectl get statefulset,service -n snip-s0735
+NAME                            READY   AGE
+statefulset.apps/analytics-db   1/1     57m
+statefulset.apps/links-db       1/1     57m
+statefulset.apps/redis          1/1     57m
+
+NAME                   TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)    AGE
+service/analytics      ClusterIP   10.110.170.228   <none>        8000/TCP   14m
+service/analytics-db   ClusterIP   None             <none>        5432/TCP   57m
+service/links          ClusterIP   10.111.240.130   <none>        8000/TCP   14m
+service/links-db       ClusterIP   None             <none>        5432/TCP   57m
+service/redirect       ClusterIP   10.104.239.210   <none>        8000/TCP   14m
+service/redis          ClusterIP   None             <none>        6379/TCP   57m
+service/web            ClusterIP   10.102.200.101   <none>        8080/TCP   14m
+
+PS> kubectl get pvc -n snip-s0735
+NAME                  STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+data-analytics-db-0   Bound    pvc-4bb4e8aa-6946-4be0-8532-001b5df48d8a   1Gi        RWO            standard       <unset>                 57m
+data-links-db-0       Bound    pvc-1f42b10c-7dab-4667-b78c-1574cfe22925   1Gi        RWO            standard       <unset>                 57m
+data-redis-0          Bound    pvc-9cd0cdac-ffb0-4c0a-a754-07e1eb6c1fcd   512Mi      RWO            standard       <unset>                 57m
+
+PS> kubectl get pv
+NAME                                       CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS   CLAIM                            STORAGECLASS   VOLUMEATTRIBUTESCLASS   REASON   AGE
+pvc-1f42b10c-7dab-4667-b78c-1574cfe22925   1Gi        RWO            Delete           Bound    snip-s0735/data-links-db-0       standard       <unset>                          57m
+pvc-4bb4e8aa-6946-4be0-8532-001b5df48d8a   1Gi        RWO            Delete           Bound    snip-s0735/data-analytics-db-0   standard       <unset>                          57m
+pvc-9cd0cdac-ffb0-4c0a-a754-07e1eb6c1fcd   512Mi      RWO            Delete           Bound    snip-s0735/data-redis-0          standard       <unset>                          57m
+
+PS> kubectl get storageclass
+NAME                 PROVISIONER                RECLAIMPOLICY   VOLUMEBINDINGMODE   ALLOWVOLUMEEXPANSION   AGE
+standard (default)   k8s.io/minikube-hostpath   Delete          Immediate           false                  22h

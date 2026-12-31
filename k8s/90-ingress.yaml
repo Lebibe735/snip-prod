@@ -1,0 +1,15 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: snip
+  namespace: snip-s0735
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: s0735.snip.local
+      http:
+        paths:
+          - {path: /api/links, pathType: Prefix, backend: {service: {name: links, port: {number: 8000}}}}
+          - {path: /r, pathType: Prefix, backend: {service: {name: redirect, port: {number: 8000}}}}
+          - {path: /api/stats, pathType: Prefix, backend: {service: {name: analytics, port: {number: 8000}}}}
+          - {path: /, pathType: Prefix, backend: {service: {name: web, port: {number: 8080}}}}
