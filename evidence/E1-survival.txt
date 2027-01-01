@@ -1,0 +1,92 @@
+﻿EXPECTATION: links and clicks survive deleting links-db-0 and the whole links-db StatefulSet, because the PVC is kept. links needs no restart. Clicks waiting in Redis survive a Redis restart because of AOF. In assignment 2 the data was lost.
+
+=== 0. BEFORE ===
+
+PS> python tools/loadgen.py --url http://127.0.0.1 --host s0735.snip.local --seconds 15
+10 workers for 15 s against http://127.0.0.1/r/<code> (5 codes)
+
+requests: 1685  (112/s)   p50 92 ms   p95 187 ms
+status codes: {302: 1685}
+served by:
+  redirect/redirect-6bb9bf98bd-zpws9       423
+  redirect/redirect-6bb9bf98bd-8p484       421
+  redirect/redirect-6bb9bf98bd-q2r8v       421
+  redirect/redirect-6bb9bf98bd-9ctm2       420
+
+PS> curl.exe -s "$base/api/links"
+[{"code":"QTdjU6","target_url":"https://kubernetes.io","created_at":"2026-12-31T23:33:17.034415+00:00","expires_at":null},{"code":"493qad","target_url":"https://www.youtube.com","created_at":"2026-12-31T23:33:16.913256+00:00","expires_at":null},{"code":"5Bek5h","target_url":"https://www.wikipedia.org","created_at":"2026-12-31T23:33:16.774366+00:00","expires_at":null},{"code":"fLc3aG","target_url":"https://github.com","created_at":"2026-12-31T23:33:16.628419+00:00","expires_at":null},{"code":"OoGX6o","target_url":"https://www.google.com","created_at":"2026-12-31T23:33:16.489594+00:00","expires_at":null}]
+
+PS> curl.exe -s "$base/api/stats/_info"
+{"service":"analytics","host":"analytics-54bc9d84f6-fmjv4","version":"1.0.0","clicks_stored":17655,"database":"ok","redis":"ok","stream_length":17655,"backlog":0,"workers":3}
+
+=== 1. DELETE POD links-db-0 ===
+
+PS> kubectl delete pod links-db-0 -n snip-s0735
+pod "links-db-0" deleted from snip-s0735 namespace
+
+PS> kubectl wait --for=condition=ready pod/links-db-0 -n snip-s0735 --timeout=120s
+pod/links-db-0 condition met
+
+PS> curl.exe -s "$base/api/links"
+[{"code":"QTdjU6","target_url":"https://kubernetes.io","created_at":"2026-12-31T23:33:17.034415+00:00","expires_at":null},{"code":"493qad","target_url":"https://www.youtube.com","created_at":"2026-12-31T23:33:16.913256+00:00","expires_at":null},{"code":"5Bek5h","target_url":"https://www.wikipedia.org","created_at":"2026-12-31T23:33:16.774366+00:00","expires_at":null},{"code":"fLc3aG","target_url":"https://github.com","created_at":"2026-12-31T23:33:16.628419+00:00","expires_at":null},{"code":"OoGX6o","target_url":"https://www.google.com","created_at":"2026-12-31T23:33:16.489594+00:00","expires_at":null}]
+
+PS> curl.exe -s "$base/api/stats/_info"
+{"service":"analytics","host":"analytics-54bc9d84f6-62x58","version":"1.0.0","clicks_stored":17655,"database":"ok","redis":"ok","stream_length":17655,"backlog":0,"workers":3}
+
+=== 2. DELETE THE WHOLE STATEFULSET ===
+
+PS> kubectl delete statefulset links-db -n snip-s0735
+statefulset.apps "links-db" deleted from snip-s0735 namespace
+
+PS> kubectl get pvc -n snip-s0735
+NAME                  STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+data-analytics-db-0   Bound    pvc-4bb4e8aa-6946-4be0-8532-001b5df48d8a   1Gi        RWO            standard       <unset>                 134m
+data-links-db-0       Bound    pvc-1f42b10c-7dab-4667-b78c-1574cfe22925   1Gi        RWO            standard       <unset>                 134m
+data-redis-0          Bound    pvc-9cd0cdac-ffb0-4c0a-a754-07e1eb6c1fcd   512Mi      RWO            standard       <unset>                 134m
+
+PS> kubectl apply -f k8s/10-links-db.yaml
+service/links-db unchanged
+statefulset.apps/links-db created
+
+PS> kubectl wait --for=condition=ready pod/links-db-0 -n snip-s0735 --timeout=120s
+pod/links-db-0 condition met
+
+PS> curl.exe -s "$base/api/links"
+[{"code":"QTdjU6","target_url":"https://kubernetes.io","created_at":"2026-12-31T23:33:17.034415+00:00","expires_at":null},{"code":"493qad","target_url":"https://www.youtube.com","created_at":"2026-12-31T23:33:16.913256+00:00","expires_at":null},{"code":"5Bek5h","target_url":"https://www.wikipedia.org","created_at":"2026-12-31T23:33:16.774366+00:00","expires_at":null},{"code":"fLc3aG","target_url":"https://github.com","created_at":"2026-12-31T23:33:16.628419+00:00","expires_at":null},{"code":"OoGX6o","target_url":"https://www.google.com","created_at":"2026-12-31T23:33:16.489594+00:00","expires_at":null}]
+
+PS> curl.exe -s "$base/api/stats/_info"
+{"service":"analytics","host":"analytics-54bc9d84f6-fmjv4","version":"1.0.0","clicks_stored":17655,"database":"ok","redis":"ok","stream_length":17655,"backlog":0,"workers":3}
+
+=== 3. RESTART REDIS WITH CLICKS WAITING ===
+
+PS> kubectl scale deployment analytics-worker -n snip-s0735 --replicas=0
+deployment.apps/analytics-worker scaled
+
+PS> python tools/loadgen.py --url http://127.0.0.1 --host s0735.snip.local --seconds 15
+10 workers for 15 s against http://127.0.0.1/r/<code> (5 codes)
+
+requests: 2357  (157/s)   p50 66 ms   p95 113 ms
+status codes: {302: 2357}
+served by:
+  redirect/redirect-6bb9bf98bd-q2r8v       590
+  redirect/redirect-6bb9bf98bd-8p484       590
+  redirect/redirect-6bb9bf98bd-9ctm2       589
+  redirect/redirect-6bb9bf98bd-zpws9       588
+
+PS> curl.exe -s "$base/api/stats/_info"
+{"service":"analytics","host":"analytics-54bc9d84f6-fmjv4","version":"1.0.0","clicks_stored":17655,"database":"ok","redis":"ok","stream_length":20012,"backlog":2357,"workers":3}
+
+PS> kubectl delete pod redis-0 -n snip-s0735
+pod "redis-0" deleted from snip-s0735 namespace
+
+PS> kubectl wait --for=condition=ready pod/redis-0 -n snip-s0735 --timeout=120s
+pod/redis-0 condition met
+
+PS> curl.exe -s "$base/api/stats/_info"
+{"service":"analytics","host":"analytics-54bc9d84f6-62x58","version":"1.0.0","clicks_stored":17655,"database":"ok","redis":"ok","stream_length":20012,"backlog":2357,"workers":3}
+
+PS> kubectl scale deployment analytics-worker -n snip-s0735 --replicas=1
+deployment.apps/analytics-worker scaled
+
+PS> curl.exe -s "$base/api/stats/_info"
+{"service":"analytics","host":"analytics-54bc9d84f6-62x58","version":"1.0.0","clicks_stored":20012,"database":"ok","redis":"ok","stream_length":20012,"backlog":0,"workers":4}
