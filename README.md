@@ -142,3 +142,66 @@ python3 tools/loadgen.py --url http://localhost:8080 --seconds 30 --workers 20
 ## About the Dockerfiles
 
 Every service folder contains a Dockerfile that builds a working image. They were written quickly and contain several common mistakes: they are large, slow to rebuild, insecure, or behave badly when stopped. Improving them is part of Home Assignment 1.
+
+## Deploying the production-like setup (assignment 3)
+
+Requirements: Docker (8 GB memory), minikube, kubectl, Python 3, curl. Run from the repository root.
+
+1. Prepare minikube:
+
+        minikube start --driver=docker --memory 6144
+        minikube addons enable ingress
+        minikube addons enable metrics-server
+
+2. Build and load the images.
+
+    Linux / macOS:
+
+        for s in web links redirect analytics analytics-worker cleanup; do
+          docker build -t snip-$s:1.0.5 services/$s
+          minikube image load snip-$s:1.0.5
+        done
+
+    Windows PowerShell:
+
+        foreach ($s in "web","links","redirect","analytics","analytics-worker","cleanup") {
+          docker build -t "snip-${s}:1.0.5" "services/$s"
+          minikube image load "snip-${s}:1.0.5"
+        }
+
+3. Create the namespace and the two Secrets (never committed):
+
+        kubectl apply -f k8s/00-namespace.yaml
+
+    Linux / macOS:
+
+        for db in links-db analytics-db; do
+          kubectl create secret generic $db-secret -n snip-s0735 \
+            --from-literal=password=$(python3 -c "import secrets; print(secrets.token_urlsafe(24))")
+        done
+
+    Windows PowerShell:
+
+        foreach ($db in "links-db","analytics-db") {
+          $p = python -c "import secrets; print(secrets.token_urlsafe(24))"
+          kubectl create secret generic "$db-secret" -n snip-s0735 --from-literal=password=$p
+        }
+
+4. Deploy, then add the backup variant (V2):
+
+        kubectl apply -f k8s/
+        kubectl apply -f variant/
+        kubectl get pods -n snip-s0735 -w
+
+5. Reach the application at http://s0735.snip.local
+
+    Linux: add `<minikube ip> s0735.snip.local` to `/etc/hosts`.
+    Windows / macOS: add `127.0.0.1 s0735.snip.local` to the hosts file (as administrator)
+    and keep `minikube tunnel` running.
+
+6. Backup now, and restore the links database:
+
+        kubectl create job backup-now --from=cronjob/db-backup -n snip-s0735
+        kubectl apply -f variant/manual/restore-links-job.yaml
+
+7. Remove everything: `kubectl delete namespace snip-s0735`

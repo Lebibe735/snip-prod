@@ -1,0 +1,27 @@
+﻿EXPECTATION: one manual run writes one dump per database to the backups claim.
+
+PS> kubectl apply -f variant/
+persistentvolumeclaim/backups created
+cronjob.batch/db-backup created
+
+PS> kubectl create job backup-now --from=cronjob/db-backup -n snip-s0735
+job.batch/backup-now created
+
+PS> kubectl wait --for=condition=complete job/backup-now -n snip-s0735 --timeout=180s
+job.batch/backup-now condition met
+
+PS> kubectl logs job/backup-now -n snip-s0735
+total 852
+-rw-r--r--    1 root     root        865837 Jan  1 12:53 analytics-20270101-125309.dump
+-rw-r--r--    1 root     root          1854 Jan  1 12:53 links-20270101-125309.dump
+
+PS> kubectl get cronjob,pvc -n snip-s0735
+NAME                      SCHEDULE     TIMEZONE        SUSPEND   ACTIVE   LAST SCHEDULE   AGE
+cronjob.batch/cleanup     15 3 * * *   Europe/Skopje   False     0        <none>          13h
+cronjob.batch/db-backup   0 2 * * *    Europe/Skopje   False     0        <none>          5s
+
+NAME                                        STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/backups               Bound    pvc-50e7117f-03b8-489d-a5ea-37a0bf385aba   1Gi        RWO            standard       <unset>                 5s
+persistentvolumeclaim/data-analytics-db-0   Bound    pvc-4bb4e8aa-6946-4be0-8532-001b5df48d8a   1Gi        RWO            standard       <unset>                 14h
+persistentvolumeclaim/data-links-db-0       Bound    pvc-1f42b10c-7dab-4667-b78c-1574cfe22925   1Gi        RWO            standard       <unset>                 14h
+persistentvolumeclaim/data-redis-0          Bound    pvc-9cd0cdac-ffb0-4c0a-a754-07e1eb6c1fcd   512Mi      RWO            standard       <unset>                 14h

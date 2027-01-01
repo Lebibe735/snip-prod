@@ -1,0 +1,30 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: restore-links
+  namespace: snip-s0735
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: restore
+          image: postgres:16-alpine
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              dump=$(ls -1 /backup/links-*.dump | sort -r | head -n 1)
+              echo "restoring $dump"
+              PGPASSWORD=$(cat /secrets/password) pg_restore -h links-db -U links_user -d links --clean --if-exists --no-owner $dump
+              echo done
+          resources: {requests: {cpu: 50m, memory: 32Mi}, limits: {memory: 128Mi}}
+          volumeMounts:
+            - {name: backups, mountPath: /backup, readOnly: true}
+            - {name: password, mountPath: /secrets, readOnly: true}
+      volumes:
+        - name: backups
+          persistentVolumeClaim: {claimName: backups}
+        - name: password
+          secret: {secretName: links-db-secret}

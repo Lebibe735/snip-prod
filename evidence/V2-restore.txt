@@ -1,0 +1,64 @@
+﻿EXPECTATION: after deleting the StatefulSet and its claim the new database is empty and the links API fails. The restore Job brings back the links from the backup; the link created after the backup is lost. Clicks are in analytics-db and are not affected.
+Created AFTER the backup: jbikpk
+
+PS> curl.exe -s "$base/api/links"
+[{"code":"jbikpk","target_url":"https://example.com/after-backup","created_at":"2027-01-01T12:54:31.274927+00:00","expires_at":null},{"code":"QTdjU6","target_url":"https://kubernetes.io","created_at":"2026-12-31T23:33:17.034415+00:00","expires_at":null},{"code":"493qad","target_url":"https://www.youtube.com","created_at":"2026-12-31T23:33:16.913256+00:00","expires_at":null},{"code":"5Bek5h","target_url":"https://www.wikipedia.org","created_at":"2026-12-31T23:33:16.774366+00:00","expires_at":null},{"code":"fLc3aG","target_url":"https://github.com","created_at":"2026-12-31T23:33:16.628419+00:00","expires_at":null},{"code":"OoGX6o","target_url":"https://www.google.com","created_at":"2026-12-31T23:33:16.489594+00:00","expires_at":null}]
+
+PS> curl.exe -s "$base/api/stats/_info"
+{"service":"analytics","host":"analytics-54bc9d84f6-62x58","version":"1.0.0","clicks_stored":96913,"database":"ok","redis":"ok","stream_length":96913,"backlog":0,"workers":9}
+
+PS> kubectl get pvc data-links-db-0 -n snip-s0735
+NAME              STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+data-links-db-0   Bound    pvc-dbd64c96-643c-4e11-ab68-684f353c4297   1Gi        RWO            standard       <unset>                 59s
+
+PS> kubectl delete statefulset links-db -n snip-s0735
+statefulset.apps "links-db" deleted from snip-s0735 namespace
+
+PS> kubectl wait --for=delete pod/links-db-0 -n snip-s0735 --timeout=180s
+pod/links-db-0 condition met
+
+PS> kubectl delete pvc data-links-db-0 -n snip-s0735 --wait=true
+persistentvolumeclaim "data-links-db-0" deleted from snip-s0735 namespace
+
+PS> kubectl get pvc -n snip-s0735
+NAME                  STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+backups               Bound    pvc-50e7117f-03b8-489d-a5ea-37a0bf385aba   1Gi        RWO            standard       <unset>                 85s
+data-analytics-db-0   Bound    pvc-4bb4e8aa-6946-4be0-8532-001b5df48d8a   1Gi        RWO            standard       <unset>                 14h
+data-redis-0          Bound    pvc-9cd0cdac-ffb0-4c0a-a754-07e1eb6c1fcd   512Mi      RWO            standard       <unset>                 14h
+
+PS> kubectl apply -f k8s/10-links-db.yaml
+service/links-db unchanged
+statefulset.apps/links-db created
+
+PS> kubectl wait --for=condition=ready pod/links-db-0 -n snip-s0735 --timeout=180s
+pod/links-db-0 condition met
+
+PS> kubectl get pvc data-links-db-0 -n snip-s0735
+NAME              STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+data-links-db-0   Bound    pvc-3d629cf2-7fb7-4286-890e-29b6c6f6a344   1Gi        RWO            standard       <unset>                 20s
+
+PS> curl.exe -s -i "$base/api/links"
+HTTP/1.1 500 Internal Server Error
+Date: Fri, 01 Jan 2027 12:54:54 GMT
+Content-Type: text/plain; charset=utf-8
+Content-Length: 21
+Connection: keep-alive
+
+Internal Server Error
+
+PS> kubectl apply -f variant/manual/restore-links-job.yaml
+job.batch/restore-links created
+
+PS> kubectl wait --for=condition=complete job/restore-links -n snip-s0735 --timeout=180s
+job.batch/restore-links condition met
+Restore finished 25 s after the StatefulSet was deleted
+
+PS> kubectl logs job/restore-links -n snip-s0735
+restoring /backup/links-20270101-125309.dump
+done
+
+PS> curl.exe -s "$base/api/links"
+[{"code":"QTdjU6","target_url":"https://kubernetes.io","created_at":"2026-12-31T23:33:17.034415+00:00","expires_at":null},{"code":"493qad","target_url":"https://www.youtube.com","created_at":"2026-12-31T23:33:16.913256+00:00","expires_at":null},{"code":"5Bek5h","target_url":"https://www.wikipedia.org","created_at":"2026-12-31T23:33:16.774366+00:00","expires_at":null},{"code":"fLc3aG","target_url":"https://github.com","created_at":"2026-12-31T23:33:16.628419+00:00","expires_at":null},{"code":"OoGX6o","target_url":"https://www.google.com","created_at":"2026-12-31T23:33:16.489594+00:00","expires_at":null}]
+
+PS> curl.exe -s "$base/api/stats/_info"
+{"service":"analytics","host":"analytics-54bc9d84f6-fmjv4","version":"1.0.0","clicks_stored":96913,"database":"ok","redis":"ok","stream_length":96913,"backlog":0,"workers":9}

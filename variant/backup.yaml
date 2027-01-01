@@ -1,0 +1,53 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backups
+  namespace: snip-s0735
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: db-backup
+  namespace: snip-s0735
+spec:
+  schedule: "0 2 * * *"
+  timeZone: Europe/Skopje
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 600
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: backup
+              image: postgres:16-alpine
+              command: ["sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  ts=$(date +%Y%m%d-%H%M%S)
+                  for db in links analytics; do
+                    PGPASSWORD=$(cat /secrets/$db/password) pg_dump -h $db-db -U ${db}_user -Fc -f /backup/$db.tmp $db
+                    mv /backup/$db.tmp /backup/$db-$ts.dump
+                    ls -1 /backup/$db-*.dump | sort -r | tail -n +8 | xargs -r rm
+                  done
+                  ls -l /backup
+              resources: {requests: {cpu: 50m, memory: 32Mi}, limits: {memory: 128Mi}}
+              volumeMounts:
+                - {name: backups, mountPath: /backup}
+                - {name: links-password, mountPath: /secrets/links, readOnly: true}
+                - {name: analytics-password, mountPath: /secrets/analytics, readOnly: true}
+          volumes:
+            - name: backups
+              persistentVolumeClaim: {claimName: backups}
+            - name: links-password
+              secret: {secretName: links-db-secret}
+            - name: analytics-password
+              secret: {secretName: analytics-db-secret}
