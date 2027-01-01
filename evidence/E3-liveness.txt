@@ -1,0 +1,242 @@
+﻿EXPECTATION: with 1000 ms per event a batch of 100 takes 100 s. /healthz returns 503 after 60 s, the liveness probe restarts the worker before it acknowledges the batch, and the backlog does not shrink.
+
+PS> kubectl apply -f k8s/05-config.yaml
+configmap/redis-client-config unchanged
+configmap/links-db-config unchanged
+configmap/analytics-db-config unchanged
+configmap/links-config unchanged
+configmap/redirect-config unchanged
+configmap/analytics-config unchanged
+configmap/worker-config configured
+configmap/cleanup-config unchanged
+
+PS> kubectl rollout restart deployment analytics-worker -n snip-s0735
+deployment.apps/analytics-worker restarted
+
+PS> kubectl rollout status deployment analytics-worker -n snip-s0735
+Waiting for deployment "analytics-worker" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "analytics-worker" rollout to finish: 1 old replicas are pending termination...
+deployment "analytics-worker" successfully rolled out
+Sent 300 clicks
+t=0s backlog=298 stored=36151 :: analytics-worker-d55f54577-nz62j   1/1   Running   0     14s
+t=15s backlog=298 stored=36151 :: analytics-worker-d55f54577-nz62j   1/1   Running   0     29s
+t=31s backlog=270 stored=36179 :: analytics-worker-d55f54577-nz62j   1/1   Running   0     44s
+t=46s backlog=270 stored=36179 :: analytics-worker-d55f54577-nz62j   1/1   Running   0     60s
+t=61s backlog=270 stored=36179 :: analytics-worker-d55f54577-nz62j   1/1   Running   0     75s
+t=76s backlog=270 stored=36179 :: analytics-worker-d55f54577-nz62j   1/1   Running   0     90s
+t=91s backlog=270 stored=36179 :: analytics-worker-d55f54577-nz62j   1/1   Running   0     105s
+t=107s backlog=270 stored=36179 :: analytics-worker-d55f54577-nz62j   1/1   Running   0     2m
+t=122s backlog=170 stored=36279 :: analytics-worker-d55f54577-nz62j   1/1   Running   1 (2s ago)   2m15s
+t=137s backlog=170 stored=36279 :: analytics-worker-d55f54577-nz62j   1/1   Running   1 (18s ago)   2m31s
+t=152s backlog=170 stored=36279 :: analytics-worker-d55f54577-nz62j   1/1   Running   1 (33s ago)   2m46s
+t=167s backlog=170 stored=36279 :: analytics-worker-d55f54577-nz62j   1/1   Running   1 (48s ago)   3m1s
+t=183s backlog=170 stored=36279 :: analytics-worker-d55f54577-nz62j   1/1   Running   1 (63s ago)   3m16s
+t=198s backlog=170 stored=36279 :: analytics-worker-d55f54577-nz62j   1/1   Running   1 (79s ago)   3m32s
+t=213s backlog=170 stored=36279 :: analytics-worker-d55f54577-nz62j   1/1   Running   1 (94s ago)   3m47s
+t=229s backlog=70 stored=36379 :: analytics-worker-d55f54577-nz62j   1/1   Running   2 (8s ago)   4m2s
+t=244s backlog=70 stored=36379 :: analytics-worker-d55f54577-nz62j   1/1   Running   2 (23s ago)   4m17s
+t=259s backlog=70 stored=36379 :: analytics-worker-d55f54577-nz62j   1/1   Running   2 (39s ago)   4m33s
+t=274s backlog=70 stored=36379 :: analytics-worker-d55f54577-nz62j   1/1   Running   2 (54s ago)   4m48s
+t=289s backlog=70 stored=36379 :: analytics-worker-d55f54577-nz62j   1/1   Running   2 (69s ago)   5m3s
+
+PS> kubectl get events -n snip-s0735 --field-selector reason=Unhealthy
+LAST SEEN   TYPE      REASON      OBJECT                                  MESSAGE
+6m12s       Warning   Unhealthy   pod/analytics-54bc9d84f6-62x58          Readiness probe failed: Get "http://10.244.0.27:8000/readyz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+6m11s       Warning   Unhealthy   pod/analytics-54bc9d84f6-62x58          Liveness probe failed: Get "http://10.244.0.27:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+6m13s       Warning   Unhealthy   pod/analytics-54bc9d84f6-fmjv4          Readiness probe failed: Get "http://10.244.0.33:8000/readyz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+6m17s       Warning   Unhealthy   pod/analytics-54bc9d84f6-fmjv4          Liveness probe failed: Get "http://10.244.0.33:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+11h         Warning   Unhealthy   pod/analytics-worker-68dc6fcd9f-26v2z   Startup probe failed: Get "http://10.244.0.55:8001/healthz": dial tcp 10.244.0.55:8001: connect: connection refused
+6m13s       Warning   Unhealthy   pod/analytics-worker-68dc6fcd9f-26v2z   Readiness probe failed: Get "http://10.244.0.55:8001/readyz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+6m16s       Warning   Unhealthy   pod/analytics-worker-68dc6fcd9f-26v2z   Liveness probe failed: Get "http://10.244.0.55:8001/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+17s         Warning   Unhealthy   pod/analytics-worker-d55f54577-nz62j    Liveness probe failed: HTTP probe failed with statuscode: 503
+84s         Warning   Unhealthy   pod/analytics-worker-d55f54577-nz62j    Readiness probe failed: Get "http://10.244.0.70:8001/readyz": dial tcp 10.244.0.70:8001: connect: connection refused
+11h         Warning   Unhealthy   pod/links-6744d8865f-2srcc              Startup probe failed: Get "http://10.244.0.68:8000/healthz": dial tcp 10.244.0.68:8000: connect: connection refused
+6m13s       Warning   Unhealthy   pod/links-6744d8865f-2srcc              Readiness probe failed: Get "http://10.244.0.68:8000/readyz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+11h         Warning   Unhealthy   pod/links-6744d8865f-bfkqv              Startup probe failed: Get "http://10.244.0.60:8000/healthz": dial tcp 10.244.0.60:8000: connect: connection refused
+11h         Warning   Unhealthy   pod/links-6744d8865f-bfkqv              Readiness probe failed: Get "http://10.244.0.60:8000/readyz": dial tcp 10.244.0.60:8000: connect: connection refused
+11h         Warning   Unhealthy   pod/links-6744d8865f-hv7tx              Startup probe failed: Get "http://10.244.0.59:8000/healthz": dial tcp 10.244.0.59:8000: connect: connection refused
+11h         Warning   Unhealthy   pod/links-6744d8865f-hv7tx              Readiness probe failed: Get "http://10.244.0.59:8000/readyz": dial tcp 10.244.0.59:8000: connect: connection refused
+11h         Warning   Unhealthy   pod/links-6744d8865f-nbcmk              Readiness probe failed: Get "http://10.244.0.32:8000/readyz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+11h         Warning   Unhealthy   pod/links-6744d8865f-nbcmk              Readiness probe failed: HTTP probe failed with statuscode: 503
+11h         Warning   Unhealthy   pod/links-6744d8865f-nbcmk              Readiness probe failed: Get "http://10.244.0.32:8000/readyz": dial tcp 10.244.0.32:8000: connect: connection refused
+11h         Warning   Unhealthy   pod/links-6744d8865f-svzqx              Startup probe failed: Get "http://10.244.0.69:8000/healthz": dial tcp 10.244.0.69:8000: connect: connection refused
+6m17s       Warning   Unhealthy   pod/links-6744d8865f-svzqx              Liveness probe failed: Get "http://10.244.0.69:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+6m13s       Warning   Unhealthy   pod/links-6744d8865f-svzqx              Readiness probe failed: Get "http://10.244.0.69:8000/readyz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+11h         Warning   Unhealthy   pod/links-6744d8865f-twnj4              Readiness probe failed: Get "http://10.244.0.25:8000/readyz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+11h         Warning   Unhealthy   pod/links-6744d8865f-twnj4              Readiness probe failed: Get "http://10.244.0.25:8000/readyz": dial tcp 10.244.0.25:8000: connect: connection refused
+6m15s       Warning   Unhealthy   pod/links-db-0                          Liveness probe failed: command timed out: "pg_isready -h 127.0.0.1" timed out after 5s
+11h         Warning   Unhealthy   pod/redirect-6bb9bf98bd-4hkr6           Startup probe failed: Get "http://10.244.0.56:8000/healthz": dial tcp 10.244.0.56:8000: connect: connection refused
+11h         Warning   Unhealthy   pod/redirect-6bb9bf98bd-4hkr6           Readiness probe failed: HTTP probe failed with statuscode: 503
+11h         Warning   Unhealthy   pod/redirect-6bb9bf98bd-8p484           Readiness probe failed: HTTP probe failed with statuscode: 503
+11h         Warning   Unhealthy   pod/redirect-6bb9bf98bd-9ctm2           Readiness probe failed: HTTP probe failed with statuscode: 503
+11h         Warning   Unhealthy   pod/redirect-6bb9bf98bd-fr5c9           Startup probe failed: Get "http://10.244.0.57:8000/healthz": dial tcp 10.244.0.57:8000: connect: connection refused
+11h         Warning   Unhealthy   pod/redirect-6bb9bf98bd-fr5c9           Readiness probe failed: HTTP probe failed with statuscode: 503
+11h         Warning   Unhealthy   pod/redirect-6bb9bf98bd-glm2t           Startup probe failed: Get "http://10.244.0.58:8000/healthz": dial tcp 10.244.0.58:8000: connect: connection refused
+11h         Warning   Unhealthy   pod/redirect-6bb9bf98bd-glm2t           Readiness probe failed: HTTP probe failed with statuscode: 503
+11h         Warning   Unhealthy   pod/redirect-6bb9bf98bd-q2r8v           Readiness probe failed: HTTP probe failed with statuscode: 503
+11h         Warning   Unhealthy   pod/redirect-6bb9bf98bd-zpws9           Readiness probe failed: HTTP probe failed with statuscode: 503
+11h         Warning   Unhealthy   pod/redirect-d85786777-26p5n            Startup probe failed: Get "http://10.244.0.63:8000/healthz": dial tcp 10.244.0.63:8000: connect: connection refused
+11h         Warning   Unhealthy   pod/redirect-d85786777-26p5n            Readiness probe failed: Get "http://10.244.0.63:8000/healthz": dial tcp 10.244.0.63:8000: connect: connection refused
+11h         Warning   Unhealthy   pod/redirect-d85786777-dbb2v            Startup probe failed: Get "http://10.244.0.66:8000/healthz": dial tcp 10.244.0.66:8000: connect: connection refused
+11h         Warning   Unhealthy   pod/redirect-d85786777-dbb2v            Readiness probe failed: Get "http://10.244.0.66:8000/healthz": dial tcp 10.244.0.66:8000: connect: connection refused
+11h         Warning   Unhealthy   pod/redirect-d85786777-q8sqq            Startup probe failed: Get "http://10.244.0.64:8000/healthz": dial tcp 10.244.0.64:8000: connect: connection refused
+6m16s       Warning   Unhealthy   pod/redirect-d85786777-q8sqq            Readiness probe failed: Get "http://10.244.0.64:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+6m16s       Warning   Unhealthy   pod/redirect-d85786777-q8sqq            Liveness probe failed: Get "http://10.244.0.64:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+11h         Warning   Unhealthy   pod/redirect-d85786777-rwvbb            Startup probe failed: Get "http://10.244.0.67:8000/healthz": dial tcp 10.244.0.67:8000: connect: connection refused
+11h         Warning   Unhealthy   pod/redirect-d85786777-tr4tf            Startup probe failed: Get "http://10.244.0.61:8000/healthz": dial tcp 10.244.0.61:8000: connect: connection refused
+6m13s       Warning   Unhealthy   pod/redirect-d85786777-tr4tf            Readiness probe failed: Get "http://10.244.0.61:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+6m14s       Warning   Unhealthy   pod/redirect-d85786777-tr4tf            Liveness probe failed: Get "http://10.244.0.61:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+11h         Warning   Unhealthy   pod/redirect-d85786777-wzjrb            Startup probe failed: Get "http://10.244.0.62:8000/healthz": dial tcp 10.244.0.62:8000: connect: connection refused
+6m22s       Warning   Unhealthy   pod/redirect-d85786777-wzjrb            Readiness probe failed: Get "http://10.244.0.62:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+6m13s       Warning   Unhealthy   pod/redirect-d85786777-wzjrb            Liveness probe failed: Get "http://10.244.0.62:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+11h         Warning   Unhealthy   pod/redirect-d85786777-zbtqz            Startup probe failed: Get "http://10.244.0.65:8000/healthz": dial tcp 10.244.0.65:8000: connect: connection refused
+6m16s       Warning   Unhealthy   pod/redirect-d85786777-zbtqz            Liveness probe failed: Get "http://10.244.0.65:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+6m12s       Warning   Unhealthy   pod/redirect-d85786777-zbtqz            Readiness probe failed: Get "http://10.244.0.65:8000/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+6m18s       Warning   Unhealthy   pod/web-86f849fc8b-txl5f                Readiness probe failed: Get "http://10.244.0.30:8080/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+6m14s       Warning   Unhealthy   pod/web-86f849fc8b-txl5f                Liveness probe failed: Get "http://10.244.0.30:8080/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+6m18s       Warning   Unhealthy   pod/web-86f849fc8b-x8fmb                Readiness probe failed: Get "http://10.244.0.28:8080/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+6m13s       Warning   Unhealthy   pod/web-86f849fc8b-x8fmb                Liveness probe failed: Get "http://10.244.0.28:8080/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+
+PS> kubectl get pods -n snip-s0735 -l app.kubernetes.io/name=analytics-worker
+NAME                               READY   STATUS    RESTARTS      AGE
+analytics-worker-d55f54577-nz62j   1/1     Running   2 (84s ago)   5m18s
+
+=== FIX: BATCH_SIZE=20 (a batch now takes 20 s, well under the 60 s limit) ===
+
+PS> kubectl apply -f k8s/05-config.yaml
+configmap/redis-client-config unchanged
+configmap/links-db-config unchanged
+configmap/analytics-db-config unchanged
+configmap/links-config unchanged
+configmap/redirect-config unchanged
+configmap/analytics-config unchanged
+configmap/worker-config configured
+configmap/cleanup-config unchanged
+
+PS> kubectl rollout restart deployment analytics-worker -n snip-s0735
+deployment.apps/analytics-worker restarted
+
+PS> kubectl rollout status deployment analytics-worker -n snip-s0735
+Waiting for deployment "analytics-worker" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "analytics-worker" rollout to finish: 1 old replicas are pending termination...
+deployment "analytics-worker" successfully rolled out
+t=0s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running       0             4s | analytics-worker-d55f54577-nz62j    1/1   Terminating   2 (89s ago)   5m23s
+t=15s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     19s
+t=31s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     34s
+t=46s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     49s
+t=61s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     65s
+t=76s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     80s
+t=91s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     95s
+t=106s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     110s
+t=122s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     2m5s
+t=137s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     2m20s
+t=152s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     2m36s
+t=167s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     2m51s
+t=182s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     3m6s
+t=197s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     3m21s
+t=213s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     3m36s
+t=228s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     3m51s
+t=243s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     4m7s
+t=258s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     4m22s
+t=273s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     4m37s
+t=288s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     4m52s
+t=304s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     5m7s
+t=319s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     5m22s
+t=334s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     5m38s
+t=349s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     5m53s
+t=364s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     6m8s
+t=379s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     6m23s
+t=395s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     6m38s
+t=410s backlog=0 stored=36449 :: analytics-worker-7466f4c6c4-mkznn   1/1   Running   0     6m53s
+
+PS> kubectl get pods -n snip-s0735 -l app.kubernetes.io/name=analytics-worker
+NAME                                READY   STATUS    RESTARTS   AGE
+analytics-worker-7466f4c6c4-mkznn   1/1     Running   0          7m9s
+
+PS> kubectl apply -f k8s/05-config.yaml
+configmap/redis-client-config unchanged
+configmap/links-db-config unchanged
+configmap/analytics-db-config unchanged
+configmap/links-config unchanged
+configmap/redirect-config unchanged
+configmap/analytics-config unchanged
+configmap/worker-config configured
+configmap/cleanup-config unchanged
+
+PS> kubectl rollout restart deployment analytics-worker -n snip-s0735
+deployment.apps/analytics-worker restarted
+
+=== FIX, REPEATED WITH A REAL BACKLOG: BATCH_SIZE=20, delay 1000 ms ===
+
+PS> kubectl apply -f k8s/05-config.yaml
+configmap/redis-client-config unchanged
+configmap/links-db-config unchanged
+configmap/analytics-db-config unchanged
+configmap/links-config unchanged
+configmap/redirect-config unchanged
+configmap/analytics-config unchanged
+configmap/worker-config configured
+configmap/cleanup-config unchanged
+
+PS> kubectl rollout restart deployment analytics-worker -n snip-s0735
+deployment.apps/analytics-worker restarted
+
+PS> kubectl rollout status deployment analytics-worker -n snip-s0735
+Waiting for deployment "analytics-worker" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "analytics-worker" rollout to finish: 1 old replicas are pending termination...
+deployment "analytics-worker" successfully rolled out
+Sent 300 clicks
+t=0s backlog=298 stored=36451 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     13s
+t=16s backlog=278 stored=36471 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     28s
+t=31s backlog=278 stored=36471 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     43s
+t=46s backlog=258 stored=36491 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     59s
+t=61s backlog=238 stored=36511 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     74s
+t=76s backlog=218 stored=36531 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     89s
+t=91s backlog=218 stored=36531 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     104s
+t=107s backlog=198 stored=36551 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     119s
+t=122s backlog=178 stored=36571 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     2m14s
+t=137s backlog=158 stored=36591 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     2m30s
+t=152s backlog=138 stored=36611 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     2m45s
+t=167s backlog=138 stored=36611 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     3m
+t=182s backlog=118 stored=36631 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     3m15s
+t=198s backlog=98 stored=36651 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     3m30s
+t=213s backlog=78 stored=36671 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     3m45s
+t=228s backlog=78 stored=36671 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     4m1s
+t=243s backlog=58 stored=36691 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     4m16s
+t=258s backlog=38 stored=36711 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     4m31s
+t=274s backlog=18 stored=36731 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     4m46s
+t=289s backlog=18 stored=36731 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     5m1s
+t=304s backlog=0 stored=36749 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     5m17s
+t=319s backlog=0 stored=36749 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     5m32s
+t=334s backlog=0 stored=36749 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     5m47s
+t=349s backlog=0 stored=36749 :: analytics-worker-5df88bdd49-mldcj   1/1   Running   0     6m2s
+
+PS> kubectl get pods -n snip-s0735
+NAME                                READY   STATUS    RESTARTS   AGE
+analytics-54bc9d84f6-62x58          1/1     Running   0          12h
+analytics-54bc9d84f6-fmjv4          1/1     Running   0          12h
+analytics-db-0                      1/1     Running   0          12h
+analytics-worker-5df88bdd49-mldcj   1/1     Running   0          6m17s
+links-6744d8865f-2srcc              1/1     Running   0          12h
+links-6744d8865f-svzqx              1/1     Running   0          12h
+links-db-0                          1/1     Running   0          12h
+redirect-d85786777-q8sqq            1/1     Running   0          12h
+redirect-d85786777-tr4tf            1/1     Running   0          12h
+redirect-d85786777-wzjrb            1/1     Running   0          12h
+redirect-d85786777-zbtqz            1/1     Running   0          12h
+redis-0                             1/1     Running   0          12h
+web-86f849fc8b-txl5f                1/1     Running   0          12h
+web-86f849fc8b-x8fmb                1/1     Running   0          12h
+
+PS> kubectl apply -f k8s/05-config.yaml
+configmap/redis-client-config unchanged
+configmap/links-db-config unchanged
+configmap/analytics-db-config unchanged
+configmap/links-config unchanged
+configmap/redirect-config unchanged
+configmap/analytics-config unchanged
+configmap/worker-config configured
+configmap/cleanup-config unchanged
+
+PS> kubectl rollout restart deployment analytics-worker -n snip-s0735
+deployment.apps/analytics-worker restarted

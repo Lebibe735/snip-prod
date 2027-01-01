@@ -85,6 +85,7 @@ metadata:
     app.kubernetes.io/part-of: snip
 data:
   PROCESSING_DELAY_MS: "0"
+  BATCH_SIZE: "20"
   PORT: "8001"
 ---
 apiVersion: v1
