@@ -1,0 +1,183 @@
+﻿EXPECTATION 1 (/readyz): without links every redirect Pod becomes unready, the Service has no endpoints and all requests fail, even for cached links.
+
+=== RUN 1: readiness = /readyz ===
+t=0s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 4
+t=6s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 4
+t=11s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 4
+t=17s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 4
+t=23s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 4
+t=28s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 4
+--- links scaled to 0
+
+PS> kubectl scale deployment links -n snip-s0735 --replicas=0
+deployment.apps/links scaled
+t=34s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 4
+t=40s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 4
+t=45s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 1
+t=51s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 0
+t=57s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 0
+t=62s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 0
+t=67s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 0
+t=73s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 0
+t=79s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 0
+t=84s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 0
+--- links scaled to 2
+
+PS> kubectl scale deployment links -n snip-s0735 --replicas=2
+deployment.apps/links scaled
+t=90s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 0
+t=96s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 0
+t=102s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 0
+t=108s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 0
+t=114s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 0
+t=119s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 0
+t=125s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=131s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=136s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=141s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=147s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+
+LOAD GENERATOR:
+10 workers for 150 s against http://127.0.0.1/r/<code> (5 codes)
+
+requests: 24482  (163/s)   p50 33 ms   p95 185 ms
+status codes: {302: 7568, 503: 16914}
+served by:
+  ?                                        16914
+  redirect/redirect-6bb9bf98bd-9ctm2       1718
+  redirect/redirect-6bb9bf98bd-q2r8v       1676
+  redirect/redirect-6bb9bf98bd-zpws9       1538
+  redirect/redirect-6bb9bf98bd-8p484       1501
+  redirect/redirect-6bb9bf98bd-glm2t       379
+  redirect/redirect-6bb9bf98bd-4hkr6       378
+  redirect/redirect-6bb9bf98bd-fr5c9       378
+
+kubectl get pods -w:
+01:30:43 NAME                        READY   STATUS    RESTARTS   AGE
+01:30:43 redirect-6bb9bf98bd-8p484   1/1     Running   0          34m
+01:30:43 redirect-6bb9bf98bd-9ctm2   1/1     Running   0          34m
+01:30:43 redirect-6bb9bf98bd-q2r8v   1/1     Running   0          35m
+01:30:43 redirect-6bb9bf98bd-zpws9   1/1     Running   0          34m
+01:31:28 redirect-6bb9bf98bd-zpws9   0/1     Running   0          35m
+01:31:28 redirect-6bb9bf98bd-8p484   0/1     Running   0          35m
+01:31:29 redirect-6bb9bf98bd-q2r8v   0/1     Running   0          35m
+01:31:30 redirect-6bb9bf98bd-9ctm2   0/1     Running   0          35m
+01:31:50 redirect-6bb9bf98bd-4hkr6   0/1     Pending   0          0s
+01:31:50 redirect-6bb9bf98bd-4hkr6   0/1     Pending   0          0s
+01:31:50 redirect-6bb9bf98bd-fr5c9   0/1     Pending   0          0s
+01:31:50 redirect-6bb9bf98bd-glm2t   0/1     Pending   0          0s
+01:31:50 redirect-6bb9bf98bd-fr5c9   0/1     Pending   0          0s
+01:31:50 redirect-6bb9bf98bd-glm2t   0/1     Pending   0          0s
+01:31:50 redirect-6bb9bf98bd-4hkr6   0/1     ContainerCreating   0          0s
+01:31:50 redirect-6bb9bf98bd-fr5c9   0/1     ContainerCreating   0          0s
+01:31:51 redirect-6bb9bf98bd-glm2t   0/1     ContainerCreating   0          1s
+01:31:53 redirect-6bb9bf98bd-4hkr6   0/1     ContainerCreating   0          3s
+01:31:53 redirect-6bb9bf98bd-fr5c9   0/1     ContainerCreating   0          3s
+01:31:53 redirect-6bb9bf98bd-glm2t   0/1     ContainerCreating   0          3s
+01:31:55 redirect-6bb9bf98bd-4hkr6   0/1     Running             0          5s
+01:31:55 redirect-6bb9bf98bd-fr5c9   0/1     Running             0          5s
+01:31:56 redirect-6bb9bf98bd-glm2t   0/1     Running             0          6s
+01:32:20 redirect-6bb9bf98bd-4hkr6   0/1     Running             0          30s
+01:32:20 redirect-6bb9bf98bd-fr5c9   0/1     Running             0          30s
+01:32:21 redirect-6bb9bf98bd-glm2t   0/1     Running             0          31s
+01:32:43 redirect-6bb9bf98bd-zpws9   1/1     Running             0          36m
+01:32:44 redirect-6bb9bf98bd-4hkr6   1/1     Running             0          54s
+01:32:45 redirect-6bb9bf98bd-fr5c9   1/1     Running             0          55s
+01:32:45 redirect-6bb9bf98bd-glm2t   1/1     Running             0          55s
+01:32:45 redirect-6bb9bf98bd-9ctm2   1/1     Running             0          36m
+01:32:46 redirect-6bb9bf98bd-8p484   1/1     Running             0          37m
+01:32:46 redirect-6bb9bf98bd-q2r8v   1/1     Running             0          37m
+
+EXPECTATION 2 (/healthz): redirect Pods stay ready and cached links keep answering 302. Only lookups that miss the cache (TTL 60 s) fail.
+
+PS> kubectl apply -f k8s/50-redirect.yaml
+deployment.apps/redirect configured
+service/redirect unchanged
+
+PS> kubectl rollout status deployment redirect -n snip-s0735
+Waiting for deployment "redirect" rollout to finish: 1 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 1 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 1 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 2 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 2 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 2 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 2 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 3 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 3 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 3 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 3 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 4 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 4 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 4 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 4 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 5 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 5 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 5 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 5 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 6 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 6 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 6 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 6 out of 7 new replicas have been updated...
+Waiting for deployment "redirect" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "redirect" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "redirect" rollout to finish: 1 old replicas are pending termination...
+deployment "redirect" successfully rolled out
+
+=== RUN 2: readiness = /healthz ===
+t=0s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=6s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=12s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=18s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=25s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+--- links scaled to 0
+
+PS> kubectl scale deployment links -n snip-s0735 --replicas=0
+deployment.apps/links scaled
+t=32s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=39s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=45s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=51s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=57s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=63s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 7
+t=68s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 7
+t=76s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 7
+t=83s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 7
+--- links scaled to 2
+
+PS> kubectl scale deployment links -n snip-s0735 --replicas=2
+deployment.apps/links scaled
+t=91s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 7
+t=97s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 7
+t=105s cached link /r/QTdjU6 -> 503, ready redirect endpoints: 7
+t=110s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=116s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=121s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=127s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=133s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=138s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=144s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+t=149s cached link /r/QTdjU6 -> 302, ready redirect endpoints: 7
+
+LOAD GENERATOR:
+10 workers for 150 s against http://127.0.0.1/r/<code> (5 codes)
+
+requests: 9044  (60/s)   p50 99 ms   p95 419 ms
+status codes: {302: 8537, 503: 507}
+served by:
+  redirect/redirect-d85786777-dbb2v        1296
+  redirect/redirect-d85786777-zbtqz        1295
+  redirect/redirect-d85786777-rwvbb        1294
+  redirect/redirect-d85786777-q8sqq        1293
+  redirect/redirect-d85786777-26p5n        1290
+  redirect/redirect-d85786777-tr4tf        1288
+  redirect/redirect-d85786777-wzjrb        1288
+
+kubectl get pods -w:
+01:36:08 NAME                       READY   STATUS    RESTARTS   AGE
+01:36:08 redirect-d85786777-26p5n   1/1     Running   0          107s
+01:36:08 redirect-d85786777-dbb2v   1/1     Running   0          82s
+01:36:08 redirect-d85786777-q8sqq   1/1     Running   0          96s
+01:36:08 redirect-d85786777-rwvbb   1/1     Running   0          75s
+01:36:08 redirect-d85786777-tr4tf   1/1     Running   0          2m1s
+01:36:08 redirect-d85786777-wzjrb   1/1     Running   0          114s
+01:36:08 redirect-d85786777-zbtqz   1/1     Running   0          89s
