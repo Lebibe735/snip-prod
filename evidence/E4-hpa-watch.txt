@@ -1,0 +1,30 @@
+﻿kubectl get hpa -w during a second run of E4 (40 workers, 240 s)
+23:26:11 NAME       REFERENCE             TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+23:26:11 redirect   Deployment/redirect   cpu: 2%/60%   4         8         4          22h
+23:26:27 redirect   Deployment/redirect   cpu: 1%/60%   4         8         4          22h
+23:27:27 redirect   Deployment/redirect   cpu: 166%/60%   4         8         4          22h
+23:27:43 redirect   Deployment/redirect   cpu: 166%/60%   4         8         8          22h
+23:28:28 redirect   Deployment/redirect   cpu: 116%/60%   4         8         8          22h
+23:29:28 redirect   Deployment/redirect   cpu: 90%/60%    4         8         8          22h
+23:30:28 redirect   Deployment/redirect   cpu: 89%/60%    4         8         8          22h
+23:31:28 redirect   Deployment/redirect   cpu: 6%/60%     4         8         8          22h
+23:32:28 redirect   Deployment/redirect   cpu: 3%/60%     4         8         8          22h
+23:34:29 redirect   Deployment/redirect   cpu: 4%/60%     4         8         8          22h
+23:35:29 redirect   Deployment/redirect   cpu: 3%/60%     4         8         8          22h
+23:36:14 redirect   Deployment/redirect   cpu: 3%/60%     4         8         8          22h
+
+LOAD GENERATOR:
+40 workers for 240 s against http://127.0.0.1/r/<code> (5 codes)
+
+requests: 33665  (140/s)   p50 235 ms   p95 513 ms
+status codes: {302: 33615, 503: 49, 'error': 1}
+served by:
+  redirect/redirect-d85786777-tr4tf        6135
+  redirect/redirect-d85786777-q8sqq        6135
+  redirect/redirect-d85786777-wzjrb        6135
+  redirect/redirect-d85786777-zbtqz        6132
+  redirect/redirect-d85786777-8q8cf        2368
+  redirect/redirect-d85786777-kgnjp        2272
+  redirect/redirect-d85786777-bhh4m        2272
+  redirect/redirect-d85786777-knmsx        2215
+  -                                        1
