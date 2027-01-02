@@ -152,6 +152,7 @@ Requirements: Docker (8 GB memory), minikube, kubectl, Python 3, curl. Run from 
         minikube start --driver=docker --memory 6144
         minikube addons enable ingress
         minikube addons enable metrics-server
+        kubectl wait -n ingress-nginx --for=condition=ready pod -l app.kubernetes.io/component=controller --timeout=300s
 
 2. Build and load the images.
 
@@ -202,6 +203,16 @@ Requirements: Docker (8 GB memory), minikube, kubectl, Python 3, curl. Run from 
 6. Backup now, and restore the links database:
 
         kubectl create job backup-now --from=cronjob/db-backup -n snip-s0735
+        kubectl wait --for=condition=complete job/backup-now -n snip-s0735 --timeout=180s
+
+   Restore drill: delete the links database and its claim, then restore the newest dump.
+
+        kubectl delete statefulset links-db -n snip-s0735
+        kubectl wait --for=delete pod/links-db-0 -n snip-s0735 --timeout=180s
+        kubectl delete pvc data-links-db-0 -n snip-s0735
+        kubectl apply -f k8s/10-links-db.yaml
+        kubectl rollout status statefulset links-db -n snip-s0735
         kubectl apply -f variant/manual/restore-links-job.yaml
+        kubectl wait --for=condition=complete job/restore-links -n snip-s0735 --timeout=180s
 
 7. Remove everything: `kubectl delete namespace snip-s0735`
